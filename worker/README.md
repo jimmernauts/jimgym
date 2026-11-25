@@ -29,9 +29,9 @@ The local Worker does not use Cloudflare Access. For staging, use a separate Tur
 
 ## Merge the workout families
 
-`merge-workout-families.sql` replaces the `Whole Body A` and `Whole Body C` templates with `Whole Body`, and creates a `Legs` template. The Worker still offers earlier A and C workouts in the Whole Body clone picker. The change does not rename any recorded workouts or exercises. It leaves `Whole Body B`, `Whole Body Full`, `Cardio`, and `Ride` history unchanged.
+`merge-workout-families.sql` replaces the `Whole Body A` and `Whole Body C` templates with `Whole Body`, and adds missing activities to `Legs`. It creates `Legs` if needed and keeps any existing activities and defaults. The Worker still offers earlier A and C workouts in the Whole Body clone picker. The change does not rename any recorded workouts or exercises. It leaves `Whole Body B`, `Whole Body Full`, `Cardio`, and `Ride` history unchanged.
 
-Apply this SQL only once per database, in one transaction. Before applying it to Turso, rehearse on a copy of that database. Check that both old templates exist and neither `Whole Body` nor `Legs` exists. Verify that the new templates have 10 and 12 exercises, respectively, and that historical rows have not changed. Deploy the Worker to dev before changing dev data. Do not change production until the split is reviewed.
+Apply this SQL only once per database, in one transaction. Before applying it to Turso, rehearse on a copy of that database. Check that both old templates exist and `Whole Body` does not exist. Verify that `Whole Body` has 10 exercises, `Legs` contains its existing activities and the lower-body shortlist without duplicate names, and historical rows have not changed. Deploy the Worker to dev before changing dev data. Do not change production until the split is reviewed.
 
 ## Verify a database import
 

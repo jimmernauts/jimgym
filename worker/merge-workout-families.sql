@@ -4,13 +4,13 @@ BEGIN;
 CREATE TEMP TABLE family_merge_check (ok INTEGER NOT NULL CHECK (ok = 1));
 INSERT OR ROLLBACK INTO family_merge_check VALUES (
   (SELECT count(*) FROM session_templates WHERE name IN ('Whole Body A', 'Whole Body C')) = 2
-  AND NOT EXISTS (SELECT 1 FROM session_templates WHERE name IN ('Whole Body', 'Legs'))
+  AND NOT EXISTS (SELECT 1 FROM session_templates WHERE name = 'Whole Body')
   AND NOT EXISTS (SELECT 1 FROM exercise_templates e JOIN session_templates t
     ON t.id = e.session_template_id WHERE t.name = 'Whole Body A' AND e.sort_order >= 1000)
 );
 DROP TABLE family_merge_check;
 UPDATE session_templates SET name = 'Whole Body' WHERE name = 'Whole Body A';
-INSERT INTO session_templates (name, emoji) VALUES ('Legs', '🦵');
+INSERT INTO session_templates (name, emoji) VALUES ('Legs', '🦵') ON CONFLICT(name) DO NOTHING;
 
 -- Use the existing A/C setups first. Use the most recent matching workout for
 -- other shortlist entries. Aliases here do not rename recorded exercises.
@@ -54,14 +54,19 @@ SELECT t.id, l.name,
   CASE WHEN h.duration IS NULL OR o.exercise_type = 'sets' THEN coalesce(o.sets, h.sets, 3) END,
   coalesce(o.reps, h.reps),
   CASE WHEN o.id IS NOT NULL THEN o.weight ELSE h.weight END,
-  coalesce(o.duration, h.duration), 1000 + l.position
+  coalesce(o.duration, h.duration), CASE WHEN l.family = 'Legs' THEN
+    coalesce((SELECT max(e.sort_order) FROM exercise_templates e WHERE e.session_template_id = t.id), -1) + 1 + l.position
+    ELSE 1000 + l.position END
 FROM shortlist l JOIN session_templates t ON t.name = l.family
 LEFT JOIN old_defaults o ON o.name = l.name
-LEFT JOIN latest_sets h ON h.family = l.family AND h.name = l.name AND h.newest = 1;
+LEFT JOIN latest_sets h ON h.family = l.family AND h.name = l.name AND h.newest = 1
+WHERE l.family <> 'Legs' OR NOT EXISTS (
+  SELECT 1 FROM exercise_templates e WHERE e.session_template_id = t.id AND e.name = l.name
+);
 
 DELETE FROM exercise_templates WHERE session_template_id = (SELECT id FROM session_templates WHERE name = 'Whole Body') AND sort_order < 1000;
 DELETE FROM exercise_templates WHERE session_template_id = (SELECT id FROM session_templates WHERE name = 'Whole Body C');
 DELETE FROM session_templates WHERE name = 'Whole Body C';
 UPDATE exercise_templates SET sort_order = sort_order - 1000
-WHERE session_template_id IN (SELECT id FROM session_templates WHERE name IN ('Whole Body', 'Legs'));
+WHERE session_template_id = (SELECT id FROM session_templates WHERE name = 'Whole Body');
 COMMIT;
