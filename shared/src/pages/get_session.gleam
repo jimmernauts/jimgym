@@ -143,88 +143,65 @@ fn view_exercise_input(exercise: common.Exercise, index: Int, show_name: Bool) -
   )
 }
 
+// A number field with a decrease button on the left and an increase button on
+// the right. The fixi extension finds the field by its name.
+fn stepper(
+  kind: String,
+  label: String,
+  name: String,
+  index: Int,
+  field: Element(a),
+  unit: Element(a),
+) -> Element(a) {
+  let button = fn(action, verb, icon) {
+    html.button(
+      [
+        type_("button"),
+        class("stepper-button"),
+        attribute(
+          "fx-action",
+          action <> "-" <> kind <> "/" <> name <> "/" <> int.to_string(index),
+        ),
+        attribute("fx-swap", "none"),
+        attribute.aria_label(verb <> " " <> label),
+      ],
+      [text(icon)],
+    )
+  }
+  div([class("exercise-" <> kind <> " stepper")], [
+    button("decrement", "Decrease", "➖"),
+    field,
+    unit,
+    button("increment", "Increase", "➕"),
+  ])
+}
+
 fn rep_input(name: String, reps: Int, index: Int) {
-  div([class("exercise-reps col-span-2 flex items-start justify-between gap-1")], [
+  stepper("reps", "reps", name, index,
     html.input([
       attribute.aria_label("Reps"),
-      class("w-[2ch] text-right"),
       type_("number"),
+      attribute("inputmode", "numeric"),
       attribute.step("1"),
       attribute.value(reps |> int.to_string),
       attribute.name(name <> "|reps|" <> index |> int.to_string),
     ]),
-    div([class("flex flex-col text-sm gap-1")], [
-      html.button(
-        [
-          type_("button"),
-          attribute(
-            "fx-action",
-            "increment-reps/" <> name <> "/" <> index |> int.to_string,
-          ),
-          attribute("fx-swap", "none"),
-          attribute.aria_label("Increase reps"),
-        ],
-        [text("➕")],
-      ),
-      html.button(
-        [
-          type_("button"),
-          attribute(
-            "fx-action",
-            "decrement-reps/" <> name <> "/" <> index |> int.to_string,
-          ),
-          attribute("fx-swap", "none"),
-          attribute.aria_label("Decrease reps"),
-        ],
-        [text("➖")],
-      ),
-    ]),
-  ])
+    element.none(),
+  )
 }
 
 fn weight_input(name: String, weight: Float, index: Int) {
-  div([class("exercise-weight col-span-3 flex justify-between gap-1")], [
-    div([class("items-baseline flex text-sm")], [
-      html.input([
-        attribute.aria_label("Weight in kilograms"),
-        class("w-[3.5ch] text-right text-xl"),
-        type_("number"),
-        attribute.step("0.5"),
-        attribute.value(weight |> common.float_to_intstring),
-        attribute.name(name <> "|weight|" <> index |> int.to_string),
-      ]),
-      case weight {
-        0.0 -> element.none()
-        _ -> html.text("kg")
-      },
+  stepper("weight", "weight", name, index,
+    html.input([
+      attribute.aria_label("Weight in kilograms"),
+      type_("number"),
+      attribute("inputmode", "decimal"),
+      attribute.step("0.5"),
+      attribute.value(weight |> common.float_to_intstring),
+      attribute.name(name <> "|weight|" <> index |> int.to_string),
     ]),
-    div([class("flex flex-col text-sm gap-1")], [
-      html.button(
-        [
-          type_("button"),
-          attribute(
-            "fx-action",
-            "increment-weight/" <> name <> "/" <> index |> int.to_string,
-          ),
-          attribute("fx-swap", "none"),
-          attribute.aria_label("Increase weight"),
-        ],
-        [text("➕")],
-      ),
-      html.button(
-        [
-          type_("button"),
-          attribute(
-            "fx-action",
-            "decrement-weight/" <> name <> "/" <> index |> int.to_string,
-          ),
-          attribute("fx-swap", "none"),
-          attribute.aria_label("Decrease weight"),
-        ],
-        [text("➖")],
-      ),
-    ]),
-  ])
+    html.span([class("stepper-unit")], [text("kg")]),
+  )
 }
 
 fn name_input(name: String, index: Int, show: Bool) {
