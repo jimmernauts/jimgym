@@ -23,8 +23,8 @@ pub fn grouped_session(session: common.GymSession, action: String, order: List(S
     use rows <- result.map(dict.get(session.exercises, key))
     let history = "/exercise?name=" <> uri.percent_encode(key)
       <> "&before=" <> date.to_iso_string(session.date)
-    let move = fn(direction, label) {
-      html.button([type_("button"), attribute("data-move", direction), attribute.aria_label(label)], [text(label)])
+    let move = fn(direction, label, icon) {
+      html.button([type_("button"), attribute("data-move", direction), attribute.aria_label(label), attribute.title(label)], [text(icon)])
     }
     html.section([
       class("exercise-group"),
@@ -33,11 +33,11 @@ pub fn grouped_session(session: common.GymSession, action: String, order: List(S
       div([class("exercise-group-header")], [
         html.h2([], [text(key)]),
         div([class("exercise-group-actions")], [
-          a([href(history), attribute.target("_blank"), attribute.rel("noopener"), class("underline"), attribute.aria_label("History for " <> key <> " (new tab)")], [text("History")]),
-          move("up", "Move up"), move("down", "Move down"),
+          a([href(history), attribute.target("_blank"), attribute.rel("noopener"), attribute.aria_label("History for " <> key <> " (new tab)"), attribute.title("History")], [text("📈")]),
+          move("up", "Move up", "⬆️"), move("down", "Move down", "⬇️"),
         ]),
       ]),
-      ..rows |> list.reverse |> list.index_map(view_exercise_input)
+      ..rows |> list.reverse |> list.index_map(fn(row, index) { view_exercise_input(row, index, False) })
     ])
   })
   editor(session, action, groups)
@@ -85,7 +85,7 @@ fn editor(session: common.GymSession, action: String, groups: List(Element(a))) 
       case groups {
         [] -> session.exercises
           |> dict.to_list
-          |> list.flat_map(fn(group) { list.index_map(group.1, view_exercise_input) })
+          |> list.flat_map(fn(group) { list.index_map(group.1, fn(row, index) { view_exercise_input(row, index, True) }) })
         _ -> groups
       },
     ),
@@ -95,7 +95,9 @@ fn editor(session: common.GymSession, action: String, groups: List(Element(a))) 
 
 //---VIEW HELPERS--------------------------------------------------
 
-fn view_exercise_input(exercise: common.Exercise, index: Int) -> Element(a) {
+// Rows inside a named group keep the name as a hidden field, because save and
+// copy use it. Rows without a group heading show an editable name.
+fn view_exercise_input(exercise: common.Exercise, index: Int, show_name: Bool) -> Element(a) {
   div(
     [
       class("exercise-set text-xl col-span-full subgrid-cols gap-1 items-baseline"),
@@ -109,7 +111,7 @@ fn view_exercise_input(exercise: common.Exercise, index: Int) -> Element(a) {
     case exercise {
       common.SetsExercise(name, reps, weight) -> [
         rep_input(name, reps, index),
-        name_input(name, index),
+        name_input(name, index, show_name),
         case weight {
           -1.0 ->
             html.input([
@@ -134,7 +136,7 @@ fn view_exercise_input(exercise: common.Exercise, index: Int) -> Element(a) {
           ]),
           html.span([class("exercise-duration-unit")], [text("m")]),
         ]),
-        name_input(name, index),
+        name_input(name, index, show_name),
         exercise_row_buttons(exercise, index),
       ]
     },
@@ -160,6 +162,7 @@ fn rep_input(name: String, reps: Int, index: Int) {
             "increment-reps/" <> name <> "/" <> index |> int.to_string,
           ),
           attribute("fx-swap", "none"),
+          attribute.aria_label("Increase reps"),
         ],
         [text("➕")],
       ),
@@ -171,6 +174,7 @@ fn rep_input(name: String, reps: Int, index: Int) {
             "decrement-reps/" <> name <> "/" <> index |> int.to_string,
           ),
           attribute("fx-swap", "none"),
+          attribute.aria_label("Decrease reps"),
         ],
         [text("➖")],
       ),
@@ -203,6 +207,7 @@ fn weight_input(name: String, weight: Float, index: Int) {
             "increment-weight/" <> name <> "/" <> index |> int.to_string,
           ),
           attribute("fx-swap", "none"),
+          attribute.aria_label("Increase weight"),
         ],
         [text("➕")],
       ),
@@ -214,6 +219,7 @@ fn weight_input(name: String, weight: Float, index: Int) {
             "decrement-weight/" <> name <> "/" <> index |> int.to_string,
           ),
           attribute("fx-swap", "none"),
+          attribute.aria_label("Decrease weight"),
         ],
         [text("➖")],
       ),
@@ -221,14 +227,18 @@ fn weight_input(name: String, weight: Float, index: Int) {
   ])
 }
 
-fn name_input(name: String, index: Int) {
-  html.input([
-    class("exercise-name col-start-4 col-span-5 text-left field-sizing-content"),
-    attribute.aria_label("Exercise name"),
-    type_("text"),
-    attribute.value(name),
-    attribute.name(name <> "|name|" <> index |> int.to_string),
-  ])
+fn name_input(name: String, index: Int, show: Bool) {
+  let field = attribute.name(name <> "|name|" <> index |> int.to_string)
+  case show {
+    True -> html.input([
+      class("exercise-name col-start-4 col-span-5 text-left field-sizing-content"),
+      attribute.aria_label("Exercise name"),
+      type_("text"),
+      attribute.value(name),
+      field,
+    ])
+    False -> html.input([type_("hidden"), attribute.value(name), field])
+  }
 }
 
 fn exercise_row_buttons(exercise: common.Exercise, index: Int) {
@@ -241,8 +251,10 @@ fn exercise_row_buttons(exercise: common.Exercise, index: Int) {
           "delete/" <> exercise.name <> "/" <> index |> int.to_string,
         ),
         attribute("fx-swap", "outerHTML"),
+        attribute.aria_label("Delete set"),
+        attribute.title("Delete set"),
       ],
-      [text("Delete")],
+      [text("❌")],
     ),
     html.button(
       [
@@ -252,8 +264,10 @@ fn exercise_row_buttons(exercise: common.Exercise, index: Int) {
           "clone/" <> exercise.name <> "/" <> index |> int.to_string,
         ),
         attribute("fx-swap", "afterend"),
+        attribute.aria_label("Copy set"),
+        attribute.title("Copy set"),
       ],
-      [text("Copy")],
+      [text("📚")],
     ),
   ])
 }
@@ -263,10 +277,10 @@ fn exercise_row_buttons(exercise: common.Exercise, index: Int) {
 fn exercise_input_template() -> Element(a) {
   element.fragment([
     html.template([id("/new-sets-exercise-input")], [
-      view_exercise_input(common.SetsExercise("New Exercise", 0, 0.0), -99),
+      view_exercise_input(common.SetsExercise("New Exercise", 0, 0.0), -99, True),
     ]),
     html.template([id("/new-timed-exercise-input")], [
-      view_exercise_input(common.TimedExercise("New Exercise", 0), -99),
+      view_exercise_input(common.TimedExercise("New Exercise", 0), -99, True),
     ]),
   ])
 }
