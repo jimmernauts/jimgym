@@ -25,7 +25,7 @@ Open [the calendar](http://127.0.0.1:8787/2026/11), select an empty date, and ch
 
 The editor groups sets by exercise. Only new exercises from Add exercise show a name field. Use ⬆️ or ⬇️ and save the workout to keep the new order. Use 📈 to open a new tab and see up to eight earlier workouts for an exercise without losing edits. The fixture uses the app’s schema with synthetic data only.
 
-After layout changes, open a workout at 320, 360, 375, 390 and 430 pixels wide and run `test/layout-fit.browser.js` in the page. It must report 0 px overflow and 0 items outside a card. Also run it after you set large values, such as 102.5 kg, because the fields get narrower on small screens.
+After layout changes, open a workout at 320, 360, 375, 390 and 430 pixels wide and run `test/layout-fit.browser.js` in the page. It must report 0 px overflow and 0 items outside a card. Also run it after you set large values, such as 102.5 kg, because the fields get narrower on small screens. After changes to the set buttons, run `test/copy-set.browser.js` on a workout with two weighted sets in one group. It must return `PASS`. It checks that 📚 copies the values on screen and that the buttons on a copy change only the copy.
 
 The local Worker does not use Cloudflare Access. For staging, use a separate Turso database and store its token as a Worker secret. Do not use Mealstack or production jimgym data.
 

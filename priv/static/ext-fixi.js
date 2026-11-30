@@ -128,8 +128,14 @@ document.addEventListener("fx:config", (evt) => {
           });
           const new_index = maxIndex + 1;
 
-          // Clone current row and update all inputs for this exercise name to new index
+          // Clone current row and update all inputs for this exercise name to new index.
+          // cloneNode copies the value attributes from the server, not what is on
+          // screen, so copy each current value into the clone's value attribute.
           const new_row = row.cloneNode(true);
+          const live = row.querySelectorAll("input");
+          new_row.querySelectorAll("input").forEach((input, i) => {
+            input.setAttribute("value", live[i].value);
+          });
           new_row
             .querySelectorAll(`input[name^="${name}|"][name$="|${index}"]`)
             .forEach((input) => {
@@ -137,6 +143,14 @@ document.addEventListener("fx:config", (evt) => {
               parts[2] = String(new_index);
               input.name = parts.join("|");
             });
+          // Point the copy's buttons at the copy, not at the original row.
+          new_row.querySelectorAll("[fx-action]").forEach((button) => {
+            const action = button.getAttribute("fx-action");
+            const suffix = `/${name}/${index}`;
+            if (action.endsWith(suffix)) {
+              button.setAttribute("fx-action", action.slice(0, -suffix.length) + `/${name}/${new_index}`);
+            }
+          });
           new_row.id =
             "exercise_" + name.replaceAll(" ", "_") + "_" + new_index;
           return new_row.outerHTML;
