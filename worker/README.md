@@ -21,9 +21,11 @@ In a second terminal, start the Worker. These are fixture values, not production
 bun run dev --ip 127.0.0.1 --var TURSO_URL:http://127.0.0.1:8790 --var TURSO_AUTH_TOKEN:synthetic-test-token
 ```
 
-Open [the calendar](http://127.0.0.1:8787/2026/11), select an empty date, and choose a workout family. Pick activities from the family shortlist or choose an earlier workout in that family to copy its sets and durations. Manage the family shortlists in Setup. Earlier workouts match the family by name.
+Open [the calendar](http://127.0.0.1:8787/2026/11), select an empty date, and choose a workout family. On the home screen, **Start new session** lists the families; each one opens the next step directly. Pick activities from the family shortlist or choose an earlier workout in that family to copy its sets and durations. Manage the family shortlists in Setup. Earlier workouts match the family by name.
 
 The editor groups sets by exercise. Only new exercises from Add exercise show a name field. Use ⬆️ or ⬇️ and save the workout to keep the new order. Use 📈 to open a new tab and see up to eight earlier workouts for an exercise without losing edits. The fixture uses the app’s schema with synthetic data only.
+
+After layout changes, open a workout at 320, 360, 375, 390 and 430 pixels wide and run `test/layout-fit.browser.js` in the page. It must report 0 px overflow and 0 items outside a card. Also run it after you set large values, such as 102.5 kg, because the fields get narrower on small screens.
 
 The local Worker does not use Cloudflare Access. For staging, use a separate Turso database and store its token as a Worker secret. Do not use Mealstack or production jimgym data.
 

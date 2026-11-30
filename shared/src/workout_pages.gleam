@@ -1,5 +1,4 @@
-import common.{SetsExerciseTemplate, TimedExerciseTemplate}
-import gleam/float
+import common
 import gleam/int
 import gleam/list
 import gleam/result
@@ -10,8 +9,7 @@ import lustre/attribute.{
 }
 import lustre/element.{type Element}
 import lustre/element/html.{
-  a, button, details, div, h1, h3, nav, section, summary, table, tbody, td, text,
-  tr,
+  a, button, div, h1, nav, section, text,
 }
 import rada/date
 
@@ -144,8 +142,13 @@ pub fn home(
     section(
       [
         class(
-          "mt-19 mb-16 font-slab bg-white p-2 row-start-2 h-full w-full overflow-y-auto",
+          "font-slab bg-white p-2 w-full overflow-y-auto",
         ),
+        // Fit between the header and the bottom bar so the whole list can scroll.
+        style("inset", "4.75rem 0 4rem"),
+        style("height", "auto"),
+        style("max-height", "calc(100dvh - 8.75rem)"),
+        style("margin", "0"),
         attribute("popover", ""),
         id("session-template-picker"),
       ],
@@ -167,8 +170,10 @@ pub fn save_session_button() -> Element(a) {
       attribute.form("session-form"),
       attribute.formmethod("post"),
       class("self-center"),
+      attribute.aria_label("Save workout"),
+      attribute.title("Save workout"),
     ],
-    [text("Save workout")],
+    [text("💾")],
   )
 }
 
@@ -179,8 +184,10 @@ pub fn add_input_button() -> Element(a) {
         class("self-center"),
         attribute.popovertarget("add-input-picker"),
         style("anchor-name", "--add-input-picker"),
+        attribute.aria_label("Add exercise"),
+        attribute.title("Add exercise"),
       ],
-      [text("Add exercise")],
+      [text("➕")],
     ),
     html.aside(
       [
@@ -241,92 +248,15 @@ fn view_nav(children: List(Element(a))) -> Element(a) {
   )
 }
 
+// Each family goes straight to the next step; its activities are chosen there.
 fn view_session_template_card(template: common.SessionTemplate) -> Element(a) {
-  details(
+  a(
     [
       class(
-        "bg-white border-2 font-hand border-uchu-yin rounded-md overflow-hidden",
+        "block pt-2 pb-1 px-2 bg-uchu-light-gray border-2 border-uchu-yin rounded-md font-slab font-bold text-3xl",
       ),
+      attribute.href("/new?template=" <> uri.percent_encode(template.name)),
     ],
-    [
-      summary(
-        [
-          class(
-            "pt-2 pb-1 px-2 bg-uchu-light-gray cursor-pointer flex justify-between items-center",
-          ),
-        ],
-        [
-          h3([class("font-slab font-bold text-3xl")], [
-            text(template.emoji <> " " <> template.name),
-          ]),
-        ],
-      ),
-      div([class("p-4 border-t border-uchu-yin")], [
-        table([class("w-full text-sm")], [
-          tbody(
-            [],
-            template.exercises
-              |> list.map(fn(exercise) {
-                case exercise {
-                  SetsExerciseTemplate(name, sets, reps, weight) ->
-                    view_set_exercise_row(name, sets, reps, weight)
-                  TimedExerciseTemplate(name, duration) ->
-                    view_timed_exercise_row(name, duration)
-                }
-              }),
-          ),
-        ]),
-        a(
-          [
-            class(
-              "mt-4 block p-2 text-center bg-uchu-light-gray font-bold font-slab border-2 cursor-pointer border-uchu-yin rounded-md",
-            ),
-            attribute.href(
-              "/new?template=" <> uri.percent_encode(template.name),
-            ),
-          ],
-          [text("Start Session")],
-        ),
-      ]),
-    ],
+    [text(template.emoji <> " " <> template.name)],
   )
-}
-
-fn view_timed_exercise_row(name: String, duration: Int) {
-  tr([class("border-b border-gray-100")], [
-    td([class("py-1 text-center")], [text(int.to_string(duration) <> "m")]),
-    td([class("py-1")], [text(name)]),
-  ])
-}
-
-fn view_set_exercise_row(name: String, sets: Int, reps: Int, weight: Float) {
-  tr([class("border-b border-gray-100")], [
-    td([class("py-1 text-center")], [
-      text(int.to_string(sets) <> "×" <> int.to_string(reps)),
-    ]),
-    td([class("py-1")], [text(name)]),
-    td([class("py-1 text-center")], [
-      text(case weight {
-        0.0 -> ""
-        weight -> {
-          // Check if it's effectively an integer
-          let int_part = float.truncate(weight)
-          let decimal_part = weight -. int.to_float(int_part)
-
-          case decimal_part <. 0.01 || decimal_part >. 0.99 {
-            True -> int.to_string(int_part) <> "kg"
-            // Format with one decimal place
-            False -> {
-              let decimal_str =
-                decimal_part *. 10.0
-                |> float.round
-                |> int.to_string
-
-              int.to_string(int_part) <> "." <> decimal_str <> "kg"
-            }
-          }
-        }
-      }),
-    ]),
-  ])
 }
